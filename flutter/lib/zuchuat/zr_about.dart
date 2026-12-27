@@ -19,7 +19,9 @@ import 'zr_widgets.dart';
 const String kZrCustomizationYear = '2026';
 
 class ZrAbout extends StatelessWidget {
-  const ZrAbout({Key? key}) : super(key: key);
+  /// Vrai dans une fenêtre de dialogue : la carte seule, sans défilement propre.
+  final bool embedded;
+  const ZrAbout({Key? key, this.embedded = false}) : super(key: key);
 
   Future<Map<String, String>> _load() async {
     return {
@@ -75,13 +77,7 @@ class ZrAbout extends StatelessWidget {
           );
         }
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(15, 15, 15, 15),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540),
-              child: ZrCard(
+        final card = ZrCard(
                 padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,13 +121,36 @@ class ZrAbout extends StatelessWidget {
                         zrShowLicencesDialog),
                   ],
                 ),
-              ),
+        );
+        if (embedded) return card;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(15, 15, 15, 15),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540),
+              child: card,
             ),
           ),
         );
       },
     );
   }
+}
+
+/// « À propos » dans une fenêtre : utilisé depuis l'accueil quand la page
+/// Réglages est désactivée (variante « client »), pour que les mentions légales
+/// restent à portée de clic.
+void zrShowAboutDialog() {
+  gFFI.dialogManager.show((setState, close, context) {
+    return CustomAlertDialog(
+      contentBoxConstraints: const BoxConstraints(maxWidth: 540),
+      content: const SizedBox(width: 540, child: ZrAbout(embedded: true)),
+      actions: [dialogButton('Close', onPressed: close)],
+      onSubmit: close,
+      onCancel: close,
+    );
+  });
 }
 
 /// Mentions légales : origine, copyright, licence, absence de garantie, code

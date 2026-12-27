@@ -352,8 +352,10 @@ extension StringExtension on String {
   String get nonBreaking => replaceAll(' ', String.fromCharCode($nbsp));
 }
 
-const Size kConnectionManagerWindowSizeClosedChat = Size(300, 490);
-const Size kConnectionManagerWindowSizeOpenChat = Size(700, 490);
+// ZUCHUAT : 520 de haut au lieu de 490, pour afficher le rappel de prudence et les huit
+// autorisations sans défilement dans la fenêtre d'acceptation.
+const Size kConnectionManagerWindowSizeClosedChat = Size(300, 520);
+const Size kConnectionManagerWindowSizeOpenChat = Size(700, 520);
 // Tabbar transition duration, now we remove the duration
 const Duration kTabTransitionDuration = Duration.zero;
 const double kEmptyMarginTop = 50;

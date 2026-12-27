@@ -234,6 +234,18 @@ pub async fn create_tcp_connection(
             bail!("evicted to make room for a newer unauthenticated connection");
         }
     }
+    // ZUCHUAT : échec fermé côté poste contrôlé. Toutes les entrées (TCP direct, relais,
+    // UDP/KCP, IPv6, WebSocket, WebRTC) passent par ici. Si la poignée de main n'a pas
+    // abouti à un flux chiffré (pas de demande « secure », clé absente, réponse vide ou
+    // inattendue du contrôleur), la connexion est fermée avant `Connection::start`, donc
+    // avant toute fenêtre « Accepter ». Le cas « Force to update pk » ci-dessus a déjà
+    // relancé l'enregistrement de la clé : la tentative suivante pourra aboutir.
+    if crate::common::insecure_session_refused(
+        crate::common::require_secure_session(),
+        stream.is_secured(),
+    ) {
+        bail!("Session refused: stream is not encrypted (secure requested: {})", secure);
+    }
 
     #[cfg(target_os = "macos")]
     {

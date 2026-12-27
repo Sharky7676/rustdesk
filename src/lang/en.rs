@@ -363,5 +363,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("zr_lic_warranty", "It comes with no warranty, to the extent permitted by law."),
         ("zr_lic_source", "Source code:"),
         ("zr_lic_fonts", "Fonts: Source Serif 4 © Adobe and IBM Plex © IBM Corp., under the SIL Open Font License 1.1."),
+        ("zr_cm_phone_only", "Only accept if you are on the phone with your technician."),
+        ("zr_insecure_refused", "Connection refused: it is not encrypted, or the identity of the computer could not be verified. Try again in a minute."),
+        ("zr_encrypted", "Encrypted connection"),
     ].iter().cloned().collect();
 }

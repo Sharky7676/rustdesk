@@ -78,7 +78,11 @@ pub fn core_main() -> Option<CoreMainAction> {
             ]
             .contains(&arg.as_str())
             {
-                _is_flutter_invoke_new_connection = true;
+                // ZUCHUAT : la variante « client » (incoming) ignore --connect et les
+                // autres options de connexion sortante ; la fenêtre d'accueil s'ouvre.
+                if !config::is_incoming_only() {
+                    _is_flutter_invoke_new_connection = true;
+                }
             }
             if arg == "--elevate" {
                 _is_elevate = true;

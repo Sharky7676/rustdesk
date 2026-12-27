@@ -218,8 +218,25 @@ class _ZrCmCardState extends State<ZrCmCard>
       default:
         key = 'Request access to your device';
     }
-    return Text(translate(key),
-        style: ZrText.sans(15, p.text, weight: FontWeight.w500, height: 1.3));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(translate(key),
+            style:
+                ZrText.sans(15, p.text, weight: FontWeight.w500, height: 1.3)),
+        const SizedBox(height: 6),
+        // Rappel de prudence : on n'accepte que si l'on attend cet appel.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(
+              color: p.warnBg, borderRadius: BorderRadius.circular(8)),
+          child: Text(translate('zr_cm_phone_only'),
+              style: ZrText.sans(12.5, p.warn,
+                  weight: FontWeight.w500, height: 1.3)),
+        ),
+      ],
+    );
   }
 
   Widget _banner(
@@ -256,10 +273,10 @@ class _ZrCmCardState extends State<ZrCmCard>
             'N';
     Widget row(IconData icon, String label, bool value, String name,
         void Function(bool) apply) {
-      // 26 px par ligne : les huit lignes tiennent dans la fenêtre (300 × 490)
-      // au-dessus des boutons « Accepter » et « Refuser ».
+      // 24 px par ligne. Pendant la demande, la liste défile si les huit lignes
+      // (Windows) ne tiennent pas au-dessus de « Accepter » et « Refuser ».
       return SizedBox(
-        height: 26,
+        height: 24,
         child: Row(
           children: [
             Icon(icon, size: 17, color: value ? p.accent : p.text3),
@@ -362,7 +379,7 @@ class _ZrCmCardState extends State<ZrCmCard>
                     fit: BoxFit.scaleDown,
                     child: Text(label,
                         maxLines: 1,
-                        style: ZrText.sans(height >= 44 ? 17 : 14, foreground,
+                        style: ZrText.sans(height >= 40 ? 17 : 14, foreground,
                             weight: FontWeight.w600)),
                   ),
                 ),
@@ -414,7 +431,7 @@ class _ZrCmCardState extends State<ZrCmCard>
               icon: Icons.check_rounded,
               background: p.accent,
               foreground: p.onAccent,
-              height: 52,
+              height: 48,
               onTap: _accept),
         if (showAccept) const SizedBox(height: 8),
         _bigButton(
@@ -422,7 +439,7 @@ class _ZrCmCardState extends State<ZrCmCard>
             background: p.surface,
             foreground: p.text,
             border: p.border,
-            height: 44,
+            height: 40,
             onTap: _stop),
       ],
     );

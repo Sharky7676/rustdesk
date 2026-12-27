@@ -570,7 +570,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         );
       }
     }
-    if (bind.isIncomingOnly()) {
+    if (incomingOnlyCompactWindow()) {
       return Align(
         alignment: Alignment.centerRight,
         child: OutlinedButton(
@@ -862,7 +862,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     });
     _uniLinksSubscription = listenUniLinks();
 
-    if (bind.isIncomingOnly()) {
+    if (incomingOnlyCompactWindow()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _updateWindowSize();
       });

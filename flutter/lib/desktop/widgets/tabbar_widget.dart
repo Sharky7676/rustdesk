@@ -604,7 +604,7 @@ class _DesktopTabState extends State<DesktopTab>
   }
 
   Widget _buildBar() {
-    final isIncomingHomePage = bind.isIncomingOnly() && isInHomePage();
+    final isIncomingHomePage = incomingOnlyCompactWindow() && isInHomePage();
     return Row(
       children: [
         Expanded(
@@ -802,7 +802,7 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                       icon: stateGlobal.isMaximized.isTrue
                           ? IconFont.restore
                           : IconFont.max,
-                      onTap: bind.isIncomingOnly() && isInHomePage()
+                      onTap: incomingOnlyCompactWindow() && isInHomePage()
                           ? null
                           : _toggleMaximize,
                       isClose: false,

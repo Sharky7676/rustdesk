@@ -916,5 +916,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Failed, bad response from server", "Échec : réponse incorrecte du serveur"),
         ("Updated successfully!", "Mise à jour réussie !"),
         ("Token", "Jeton"),
+        ("zr_cm_phone_only", "N’acceptez que si vous êtes au téléphone avec votre technicien."),
+        ("zr_insecure_refused", "Connexion refusée : elle n’est pas chiffrée, ou l’identité du poste n’a pas pu être vérifiée. Réessayez dans une minute."),
+        ("zr_encrypted", "Connexion chiffrée"),
     ].iter().cloned().collect();
 }

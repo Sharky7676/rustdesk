@@ -1815,7 +1815,9 @@ Future<void> saveWindowPosition(WindowType type,
       //
       // `setResizable(!bind.isIncomingOnly());` in main.dart
       isMaximized =
-          bind.isIncomingOnly() ? false : await windowManager.isMaximized();
+          incomingOnlyCompactWindow()
+              ? false
+              : await windowManager.isMaximized();
       if (isFullscreen || isMaximized) {
         setPreFrame();
       } else {
@@ -2115,11 +2117,11 @@ Future<bool> restoreWindowPosition(WindowType type,
       }
       if (lpos.isMaximized == true) {
         await restorePos();
-        if (!(bind.isIncomingOnly() || bind.isOutgoingOnly())) {
+        if (!(incomingOnlyCompactWindow() || bind.isOutgoingOnly())) {
           await windowManager.maximize();
         }
       } else {
-        final storeSize = !bind.isIncomingOnly() || bind.isOutgoingOnly();
+        final storeSize = !incomingOnlyCompactWindow() || bind.isOutgoingOnly();
         if (isWindows) {
           if (storeSize) {
             // We need to set the window size first to avoid the incorrect size in some special cases.
@@ -2255,6 +2257,9 @@ setEnvTerminalAdmin() {
 
 // uri link handler
 bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
+  // ZUCHUAT : la variante « client » ne lance aucune connexion sortante, ni par un
+  // lien (rustdesk://…), ni par la ligne de commande.
+  if (bind.isIncomingOnly()) return false;
   List<String>? args;
   if (cmdArgs != null && cmdArgs.isNotEmpty) {
     args = cmdArgs;
@@ -2612,6 +2617,8 @@ connect(BuildContext context, String id,
     bool? isSharedPassword,
     String loginMethod = ''}) async {
   if (id == '') return;
+  // ZUCHUAT : variante « client », aucune connexion sortante.
+  if (bind.isIncomingOnly()) return;
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
       if (Get.isRegistered<IDTextEditingController>()) {
@@ -3872,6 +3879,14 @@ Widget loadIcon(double size) {
             height: size,
           ));
 }
+
+// ZUCHUAT : la variante « client » (conn-type incoming) garde la même fenêtre que la
+// variante « technicien » : redimensionnable, agrandissable, taille mémorisée, sans
+// bouton « Quitter » ajouté sous l'accueil. Mettre à true pour retrouver la petite
+// fenêtre fixe d'origine de RustDesk.
+const bool kZrIncomingCompactWindow = false;
+bool incomingOnlyCompactWindow() =>
+    kZrIncomingCompactWindow && bind.isIncomingOnly();
 
 // ZUCHUAT : taille de la fenêtre d'accueil de la variante « proche » (incoming).
 var imcomingOnlyHomeSize = Size(460, 600);

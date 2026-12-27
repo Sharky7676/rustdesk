@@ -189,6 +189,16 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
                   ).paddingOnly(right: 5),
                 ),
                 label,
+                // ZUCHUAT : mention discrète, affichée seulement si la session a
+                // réellement été négociée en chiffré (événement « connection_ready »
+                // envoyé par le cœur Rust à partir de Stream::is_secured()).
+                if (secure)
+                  Text(
+                    translate('zr_encrypted'),
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: MyTheme.tabbar(context).unSelectedTextColor),
+                  ).marginOnly(left: 8),
                 unreadMessageCountBuilder(UnreadChatCountState.find(key))
                     .marginOnly(left: 4),
               ],

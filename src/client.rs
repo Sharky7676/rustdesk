@@ -401,6 +401,17 @@ impl Client {
                 }
             }
             Ok(x) => {
+                // ZUCHUAT : échec fermé. Identité du poste absente ou non vérifiée, ou flux
+                // non chiffré (TCP, relais, UDP/KCP, IPv6, WebSocket, WebRTC, accès direct par
+                // IP) : la connexion est refusée ici, sans proposer de continuer. `x` est
+                // abandonné, ce qui ferme le flux.
+                if crate::common::insecure_session_refused(
+                    crate::common::require_secure_session(),
+                    x.0 .0.is_secured(),
+                ) {
+                    log::error!("Session refused: stream is not encrypted and authenticated");
+                    bail!(crate::common::INSECURE_SESSION_REFUSED);
+                }
                 // Set x.2 to true only in the connect() function to indicate that direct_failures needs to be updated; everywhere else it should be set to false.
                 if x.2 {
                     let direct_failures = interface.get_lch().read().unwrap().direct_failures;
@@ -5246,6 +5257,8 @@ pub fn check_if_retry(msgtype: &str, title: &str, text: &str, retry_for_relay: b
                 && !text.to_lowercase().contains("manually")
                 && !text.to_lowercase().contains("restricted")
                 && !text.to_lowercase().contains("incoming only")
+                // ZUCHUAT : un refus de session non chiffrée n'est jamais relancé tout seul.
+                && !text.contains(crate::common::INSECURE_SESSION_REFUSED)
                 && !text.to_lowercase().contains("not allowed")))
 }
 

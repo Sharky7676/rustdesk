@@ -21,6 +21,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'zr_about.dart';
 import 'zr_technician.dart';
 import 'zr_theme.dart';
 import 'zr_widgets.dart';
@@ -251,6 +252,14 @@ class ZrHome extends StatelessWidget {
               style: linkStyle,
               onPressed: DesktopTabPage.onAddSetting,
               child: Text(translate('Settings')),
+            )
+          else
+            // Réglages désactivés (variante « client ») : « À propos » et les
+            // licences open source restent accessibles d'ici.
+            TextButton(
+              style: linkStyle,
+              onPressed: zrShowAboutDialog,
+              child: Text(translate('About')),
             ),
         ],
       ),

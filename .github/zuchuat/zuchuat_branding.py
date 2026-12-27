@@ -18,17 +18,21 @@ Variables lues (voir le workflow) :
   ZR_RS_PUB_KEY         (facultatif, obligatoire si le serveur est fourni) ← secret RS_PUB_KEY
   ZR_APP_NAME           nom technique, sans espace ni « & » (défaut : ZuchuatRemote)
   ZR_DISPLAY_NAME       nom affiché dans les propriétés du fichier (défaut : Zuchuat IT & Cyber)
-  ZR_CONN_TYPE          vide (défaut) = client complet, sert dans les deux sens (proches ET mon poste) ;
-                        « incoming » = variante « proche » qui ne peut que recevoir
+  ZR_CONN_TYPE          variante technicien seulement : vide (défaut) = sert dans les deux sens ;
+                        « outgoing » = ne peut que se connecter aux autres. La variante client
+                        est toujours « incoming » (réception seule), quelle que soit cette valeur.
   ZR_APPROVE_MODE       « click » (validation manuelle obligatoire) ou « password »
   ZR_ICONES             dossier des icônes (défaut : .github/zuchuat/icones-rustdesk)
   ZR_VARIANT            « client » (défaut) ou « technicien ».
-                        client     : aucun serveur de compte, aucun écran « Mon compte / Mes
-                                     clients », aucune requête vers ce serveur ; ZR_API_SERVER
-                                     est ignoré.
-                        technicien : ZR_API_SERVER obligatoire ; « Mon compte », « Mes clients »
-                                     et « Enregistrer ce PC » sont affichés dans le mode technicien.
-                        Le reste de l'interface est identique dans les deux variantes.
+                        client     : réception seule (conn-type incoming, option intégrée de
+                                     RustDesk) : pas de « Mode technicien », aucune connexion
+                                     sortante (interface, lien rustdesk://, --connect ; le cœur
+                                     Rust la refuse aussi). Aucun serveur de compte, aucune
+                                     requête vers ce serveur ; ZR_API_SERVER est ignoré.
+                                     Page Réglages désactivée ; « À propos » reste sur l'accueil.
+                        technicien : ZR_API_SERVER obligatoire ; s'ouvre sur l'écran technicien,
+                                     avec « Mon compte », « Mes clients » et « Enregistrer ce PC ».
+                        L'accueil, la fenêtre d'acceptation et le thème sont identiques.
   ZR_API_SERVER         adresse du serveur de compte (variante technicien), ex.
                         https://compte.example.ch (https obligatoire, sans « / » final).
 
@@ -99,8 +103,12 @@ def main():
         erreur("ZR_VARIANT doit valoir client ou technicien.")
     if variante == "client":
         api = ""    # le poste d'une personne dépannée ne connaît pas le serveur de compte
-    elif not api:
-        erreur("ZR_VARIANT=technicien demande la variable ZR_API_SERVER (https://…).")
+        conn_type = "incoming"   # réception seule : pas de mode technicien
+    else:
+        if not api:
+            erreur("ZR_VARIANT=technicien demande la variable ZR_API_SERVER (https://…).")
+        if conn_type == "incoming":
+            erreur("ZR_CONN_TYPE=incoming est incompatible avec ZR_VARIANT=technicien.")
 
     serveur_perso = bool(serveur)
     if serveur_perso:
@@ -161,6 +169,7 @@ def main():
         ("allow-auto-disconnect", "Y"),          # déconnexion après inactivité
         ("auto-disconnect-timeout", "15"),       # en minutes
         ("allow-auto-update", "N"),              # jamais de mise à jour vers la version officielle
+        ("allow-insecure-tls-fallback", "N"),    # HTTPS : jamais de certificat invalide accepté
     ]
     if api:
         # Serveur de compte du technicien. Aucun poste ne l'appelle de lui-même : heartbeat,

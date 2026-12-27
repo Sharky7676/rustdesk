@@ -44,18 +44,17 @@ Future<void> zrSetLang(String lang) async {
   bind.mainChangeLanguage(lang: lang);
 }
 
-/// Mode technicien : mémorisé sur le poste, pour que le poste du technicien
-/// s'ouvre directement sur son écran de travail.
+/// Mode technicien. La variante « technicien » s'ouvre toujours sur l'écran
+/// technicien ; « Accueil » ne vaut que jusqu'à la fermeture du programme.
+/// La variante « client » (conn-type incoming) n'a pas de mode technicien :
+/// ZrHomeSwitcher ne construit jamais cet écran, quelle que soit cette valeur.
 class ZrMode {
   ZrMode._();
 
-  static const String _key = 'zr-technician-mode';
-  static final RxBool technician =
-      (bind.mainGetLocalOption(key: _key) == 'Y').obs;
+  static final RxBool technician = true.obs;
 
   static Future<void> set(bool on) async {
     technician.value = on;
-    await bind.mainSetLocalOption(key: _key, value: on ? 'Y' : '');
   }
 }
 

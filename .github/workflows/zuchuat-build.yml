@@ -9,13 +9,19 @@
 # Lancement : tout « push » sur la branche zuchuat-build, ou onglet Actions >
 # « Zuchuat IT & Cyber - compilation des clients » > Run workflow.
 #
-# Deux variantes (une par lancement) : « client » par défaut, ou « technicien » (choix dans
-# Run workflow, ou variable ZR_VARIANT) qui demande la variable ZR_API_SERVER et produit des
-# fichiers ZuchuatRemote-technicien-<version>-….
+# Deux variantes, une par lancement :
+#   - « client » : tout « push » sur zuchuat-build, et choix par défaut de Run workflow.
+#     Réception seule, sans mode technicien ni serveur de compte.
+#   - « technicien » : uniquement par Run workflow > variante « technicien », et seulement si
+#     la variable ZR_API_SERVER est définie (sinon le lancement s'arrête tout de suite).
+#     Fichiers ZuchuatRemote-technicien-<version>-…, release zuchuat-technicien-… non
+#     marquée « latest ».
+# Une release ou un tag existant n'est jamais écrasé : le lancement s'arrête si le nom est pris.
 #
 # Résultat : ZuchuatRemote-<version>-x86_64.exe, ZuchuatRemote-<version>-x86_64.dmg et
 # ZuchuatRemote-<version>-aarch64.dmg, en artefacts du run ET dans une release GitHub
-# publique nommée zuchuat-<version>-<AAAAMMJJ>-<n° du run>.
+# publique nommée zuchuat-<version>-<AAAAMMJJ>-<n° du run> (variante client) ou
+# zuchuat-technicien-<version>-<AAAAMMJJ>-<n° du run> (variante technicien).
 name: Zuchuat IT & Cyber - compilation des clients
 
 on:
@@ -59,6 +65,8 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
+      variante: ${{ steps.meta.outputs.variante }}
+      suffixe: ${{ steps.meta.outputs.suffixe }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5   # v4
@@ -68,22 +76,48 @@ jobs:
       - name: Version et nom de la release
         id: meta
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Un « push » compile toujours la variante client ; « technicien » ne vient que
+          # du choix fait dans Run workflow.
+          VARIANTE: ${{ github.event_name == 'workflow_dispatch' && inputs.variante || 'client' }}
+          API_SERVER: ${{ vars.ZR_API_SERVER }}
         run: |
           version="$(sed -n 's/^version = "\([0-9][0-9.]*\)".*/\1/p' Cargo.toml | head -n 1)"
           if [ -z "$version" ]; then
             echo "::error::Version introuvable dans Cargo.toml"
             exit 1
           fi
+          case "$VARIANTE" in
+            client) suffixe="" ;;
+            technicien)
+              suffixe="-technicien"
+              if [ -z "$API_SERVER" ]; then
+                echo "::error::La variante technicien demande la variable ZR_API_SERVER (Settings > Secrets and variables > Actions > Variables)."
+                exit 1
+              fi ;;
+            *) echo "::error::Variante inconnue : $VARIANTE"; exit 1 ;;
+          esac
           date="$(TZ=Europe/Zurich date +%Y%m%d)"
-          tag="zuchuat-${version}-${date}-${GITHUB_RUN_NUMBER}"
+          tag="zuchuat${suffixe}-${version}-${date}-${GITHUB_RUN_NUMBER}"
+          # Ne jamais écraser une release ou un tag existant (ex. zuchuat-1.5.3-20261110-1).
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" >/dev/null 2>&1 \
+             || gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" >/dev/null 2>&1; then
+            echo "::error::Le tag ou la release ${tag} existe déjà : rien n'est compilé ni écrasé."
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "Version : ${version} / release : ${tag}"
+          echo "variante=${VARIANTE}" >> "$GITHUB_OUTPUT"
+          echo "suffixe=${suffixe}" >> "$GITHUB_OUTPUT"
+          echo "Version : ${version} / variante : ${VARIANTE} / release : ${tag}"
 
   generate-bridge:
+    needs: [prepare]   # rien ne démarre si la préparation refuse le lancement
     uses: ./.github/workflows/bridge.yml
 
   build-RustDeskTempTopMostWindow:
+    needs: [prepare]
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
@@ -123,7 +157,7 @@ jobs:
           ZR_CONN_TYPE: ${{ vars.ZR_CONN_TYPE }}
           ZR_APPROVE_MODE: ${{ vars.ZR_APPROVE_MODE || 'click' }}
           ZR_API_SERVER: ${{ vars.ZR_API_SERVER }}
-          ZR_VARIANT: ${{ inputs.variante || vars.ZR_VARIANT || 'client' }}
+          ZR_VARIANT: ${{ needs.prepare.outputs.variante }}
         run: python3 .github/zuchuat/zuchuat_branding.py
 
       - name: Restore bridge files
@@ -309,7 +343,7 @@ jobs:
           ZR_CONN_TYPE: ${{ vars.ZR_CONN_TYPE }}
           ZR_APPROVE_MODE: ${{ vars.ZR_APPROVE_MODE || 'click' }}
           ZR_API_SERVER: ${{ vars.ZR_API_SERVER }}
-          ZR_VARIANT: ${{ inputs.variante || vars.ZR_VARIANT || 'client' }}
+          ZR_VARIANT: ${{ needs.prepare.outputs.variante }}
         run: python3 .github/zuchuat/zuchuat_branding.py
 
       - name: Install build runtime
@@ -454,6 +488,8 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       TAG: ${{ needs.prepare.outputs.tag }}
+      VARIANTE: ${{ needs.prepare.outputs.variante }}
+      SUFFIXE: ${{ needs.prepare.outputs.suffixe }}
     steps:
       - name: Télécharger les fichiers compilés
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c   # v8.0.1
@@ -467,7 +503,7 @@ jobs:
         run: |
           cd dist
           ls -l
-          for f in "ZuchuatRemote-${VERSION}-x86_64.exe" "ZuchuatRemote-${VERSION}-x86_64.dmg" "ZuchuatRemote-${VERSION}-aarch64.dmg"; do
+          for f in "ZuchuatRemote${SUFFIXE}-${VERSION}-x86_64.exe" "ZuchuatRemote${SUFFIXE}-${VERSION}-x86_64.dmg" "ZuchuatRemote${SUFFIXE}-${VERSION}-aarch64.dmg"; do
             if [ ! -f "$f" ]; then
               echo "::warning::Fichier attendu absent : $f (nom technique personnalisé via ZR_APP_NAME ?)"
             fi
@@ -483,6 +519,12 @@ jobs:
           {
             echo "Clients d'assistance à distance **Zuchuat IT & Cyber** (basés sur RustDesk ${VERSION}, licence AGPL-3.0)."
             echo
+            if [ "$VARIANTE" = "technicien" ]; then
+              echo "**Variante technicien** : pour le poste du technicien uniquement (mode technicien, « Mon compte », « Mes clients »). Ne pas remettre aux personnes dépannées."
+            else
+              echo "**Variante client** : pour les personnes dépannées. Réception seule, sans mode technicien ni compte."
+            fi
+            echo
             echo "- Windows 10/11 (64 bits) : fichier \`.exe\` x86_64"
             echo "- Mac Apple Silicon (M1 à M5) : fichier \`.dmg\` aarch64"
             echo "- Mac Intel : fichier \`.dmg\` x86_64"
@@ -497,9 +539,15 @@ jobs:
             cat dist/SHA256SUMS.txt
             echo '```'
           } > notes.md
+          # Seule la variante client est marquée « latest » (lien de téléchargement des proches).
+          if [ "$VARIANTE" = "technicien" ]; then latest="--latest=false"; else latest="--latest"; fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::La release ${TAG} existe déjà : elle n'est pas écrasée."
+            exit 1
+          fi
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Zuchuat IT & Cyber ${VERSION} ($(TZ=Europe/Zurich date +%d.%m.%Y))" \
+            --title "Zuchuat IT & Cyber ${VERSION} – variante ${VARIANTE} ($(TZ=Europe/Zurich date +%d.%m.%Y))" \
             --notes-file notes.md \
-            --latest
+            $latest

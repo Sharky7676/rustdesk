@@ -2726,6 +2726,63 @@ pub fn is_custom_client() -> bool {
     get_app_name() != "RustDesk"
 }
 
+// ---------------------------------------------------------------------------------------
+// ZUCHUAT : sessions chiffrées obligatoires (échec fermé), des deux côtés.
+//
+// RustDesk accepte par défaut de continuer en clair quand l'identité du poste distant n'est
+// pas vérifiée (fenêtre « Insecure Connection » côté technicien, rien côté poste contrôlé).
+// Ici, une session dont le flux n'a pas été négocié en chiffré par la poignée de main
+// existante est refusée : côté technicien dans `Client::start`, côté poste contrôlé dans
+// `server::create_tcp_connection`, avant toute fenêtre « Accepter ».
+// Aucune cryptographie n'est ajoutée : on ne fait que refuser les chemins non sécurisés.
+// ---------------------------------------------------------------------------------------
+
+/// Texte d'erreur (clé de traduction) affiché quand une session non chiffrée est refusée.
+pub const INSECURE_SESSION_REFUSED: &str = "zr_insecure_refused";
+
+/// Vrai pour un client personnalisé : toute session doit être chiffrée et authentifiée.
+#[inline]
+pub fn require_secure_session() -> bool {
+    is_custom_client()
+}
+
+/// Décision isolée (testable) : faut-il refuser cette session ?
+/// `is_secured` est l'état réel du flux après la poignée de main (`Stream::is_secured()`).
+#[inline]
+pub fn insecure_session_refused(required: bool, is_secured: bool) -> bool {
+    required && !is_secured
+}
+
+#[cfg(test)]
+mod zuchuat_secure_session_tests {
+    use super::*;
+
+    #[test]
+    fn refuses_only_unsecured_sessions_when_required() {
+        assert!(insecure_session_refused(true, false));
+        assert!(!insecure_session_refused(true, true));
+        // RustDesk d'origine : comportement inchangé.
+        assert!(!insecure_session_refused(false, false));
+        assert!(!insecure_session_refused(false, true));
+    }
+
+    #[test]
+    fn refusal_is_never_retried_automatically() {
+        assert!(!crate::client::check_if_retry(
+            "error",
+            "Connection Error",
+            INSECURE_SESSION_REFUSED,
+            true
+        ));
+        assert!(!crate::client::check_if_retry(
+            "error",
+            "Connection Error",
+            INSECURE_SESSION_REFUSED,
+            false
+        ));
+    }
+}
+
 pub fn verify_login(_raw: &str, _id: &str) -> bool {
     true
     /*
