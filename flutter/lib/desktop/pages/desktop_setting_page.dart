@@ -26,6 +26,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../common/widgets/dialog.dart';
+import '../../zuchuat/zr_about.dart';
+import '../../zuchuat/zr_widgets.dart';
 import '../../common/widgets/login.dart';
 
 const double _kTabWidth = 200;
@@ -902,11 +904,11 @@ class _GeneralState extends State<_General> {
       Map<String, String> langsMap = {for (var v in langsList) v[0]: v[1]};
       List<String> keys = langsMap.keys.toList();
       List<String> values = langsMap.values.toList();
-      keys.insert(0, defaultOptionLang);
-      values.insert(0, translate('Default'));
-      String currentKey = bind.mainGetLocalOption(key: kCommConfKeyLang);
+      // ZUCHUAT : quatre langues seulement (liste fournie par src/ui_interface.rs),
+      // sans « par défaut du système » ; une ancienne valeur revient au français.
+      String currentKey = zrCurrentLang();
       if (!keys.contains(currentKey)) {
-        currentKey = defaultOptionLang;
+        currentKey = keys.isNotEmpty ? keys.first : defaultOptionLang;
       }
       final isOptFixed = isOptionFixed(kCommConfKeyLang);
       return ComboBox(
@@ -2570,8 +2572,13 @@ class _About extends StatefulWidget {
 }
 
 class _AboutState extends State<_About> {
+  // ZUCHUAT : page « À propos » refaite (lib/zuchuat/zr_about.dart). Les mentions
+  // légales AGPL-3.0 sont dans la fenêtre « Licences open source », à un clic.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => const ZrAbout();
+
+  // Page d'origine, conservée pour suivre les mises à jour de RustDesk.
+  Widget buildOriginal(BuildContext context) {
     return futureBuilder(future: () async {
       final license = await bind.mainGetLicense();
       final version = await bind.mainGetVersion();
@@ -2617,7 +2624,7 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
+                    launchUrlString('https://zuchuat.netlify.app'); // ZUCHUAT (page d'origine, non affichée)
                   },
                   child: Text(
                     translate('Privacy Statement'),
@@ -2625,7 +2632,7 @@ class _AboutState extends State<_About> {
                   ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    launchUrlString('https://zuchuat.netlify.app'); // ZUCHUAT
                   },
                   child: Text(
                     translate('Website'),

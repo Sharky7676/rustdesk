@@ -248,17 +248,18 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  // ZUCHUAT : couleurs de la charte (voir lib/zuchuat/zr_theme.dart).
+  static const Color grayBg = Color(0xFFF1F5F9); // Perle
+  static const Color accent = Color(0xFF0E7466); // Teal
+  static const Color accent50 = Color(0x770E7466);
+  static const Color accent80 = Color(0xAA0E7466);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
+  static const Color idColor = Color(0xFF0E7466);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
+  static const Color button = Color(0xFF0E7466);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -562,7 +563,7 @@ class MyTheme {
     colorScheme: ColorScheme.dark(
       primary: Colors.blue,
       secondary: accent,
-      background: Color(0xFF24252B),
+      background: Color(0xFF0B1B2E), // ZUCHUAT : Marine
     ),
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
@@ -3778,7 +3779,7 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
+        launchUrl(Uri.parse('https://zuchuat.netlify.app')); // ZUCHUAT
       },
       child: Opacity(
           opacity: 0.5,
@@ -3872,7 +3873,8 @@ Widget loadIcon(double size) {
           ));
 }
 
-var imcomingOnlyHomeSize = Size(280, 300);
+// ZUCHUAT : taille de la fenêtre d'accueil de la variante « proche » (incoming).
+var imcomingOnlyHomeSize = Size(460, 600);
 Size getIncomingOnlyHomeSize() {
   final magicWidth = isWindows ? 11.0 : 2.0;
   final magicHeight = 10.0;

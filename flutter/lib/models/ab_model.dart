@@ -441,6 +441,10 @@ class AbModel {
   }
 
   Future<bool> changePersonalHashPassword(String id, String hash) async {
+    // ZUCHUAT : le carnet « Mes clients » ne contient jamais de mot de passe ni de
+    // hash de poste client. Rien n'est envoyé au serveur de compte.
+    const zrNeverStorePeerPassword = true;
+    if (zrNeverStorePeerPassword) return false;
     var ret = false;
     final personalAb = addressbooks[_personalAddressBookName];
     if (personalAb != null) {
@@ -1308,7 +1312,8 @@ class LegacyAb extends BaseAb {
 
   Map<String, dynamic> _serialize() {
     final peersJsonData =
-        peers.map((e) => e.toCustomJson(includingHash: true)).toList();
+        // ZUCHUAT : jamais de hash de mot de passe dans le carnet envoyé au serveur.
+        peers.map((e) => e.toCustomJson(includingHash: false)).toList();
     for (var e in tags) {
       if (tagColors[e] == null) {
         tagColors[e] = str2color2(e, existing: tagColors.values.toList()).value;
@@ -1563,6 +1568,9 @@ class Ab extends BaseAb {
         } else {
           removeHash(p);
         }
+        // ZUCHUAT : ni mot de passe ni hash de poste client dans « Mes clients ».
+        removePassword(p);
+        removeHash(p);
         String body = jsonEncode(p);
         final resp =
             await http.post(Uri.parse(api), headers: headers, body: body);

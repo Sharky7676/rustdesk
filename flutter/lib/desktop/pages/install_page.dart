@@ -11,6 +11,7 @@ import 'package:get/get.dart';
 import 'package:path/path.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:flutter_hbb/zuchuat/zr_theme.dart';
 
 class InstallPage extends StatefulWidget {
   const InstallPage({Key? key}) : super(key: key);
@@ -232,15 +233,17 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                               .marginOnly(bottom: em),
                           InkWell(
                             hoverColor: Colors.transparent,
-                            onTap: () => launchUrlString(
-                                'https://rustdesk.com/privacy.html'),
+                            // ZUCHUAT : plus de lien vers la déclaration de
+                            // confidentialité de RustDesk ; le lien mène au texte
+                            // de la licence (AGPL-3.0) dans le dépôt du code source.
+                            onTap: () => launchUrlString(kZrLicenceUrl),
                             child: Tooltip(
-                              message: 'https://rustdesk.com/privacy.html',
+                              message: kZrLicenceUrl,
                               child: Row(children: [
                                 Icon(Icons.launch_outlined, size: 16)
                                     .marginOnly(right: 5),
                                 Text(
-                                  translate('End-user license agreement'),
+                                  translate('zr_open_source_licences'),
                                   style: const TextStyle(
                                       decoration: TextDecoration.underline),
                                 )

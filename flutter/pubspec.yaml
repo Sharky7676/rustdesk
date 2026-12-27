@@ -157,6 +157,8 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/
+    # Zuchuat IT & Cyber : écusson, licences (AGPL-3.0, OFL des polices)
+    - assets/zuchuat/
 
   fonts:
     - family: GestureIcons
@@ -177,6 +179,27 @@ flutter:
     - family: More
       fonts:
         - asset: assets/more.ttf
+    # Zuchuat IT & Cyber : polices de la charte, embarquées (licence SIL OFL 1.1,
+    # voir assets/zuchuat/OFL-*.txt). Jamais chargées depuis Internet.
+    - family: Source Serif 4
+      fonts:
+        - asset: assets/zuchuat/fonts/SourceSerif4-Regular.ttf
+        - asset: assets/zuchuat/fonts/SourceSerif4-Semibold.ttf
+          weight: 600
+    - family: IBM Plex Sans
+      fonts:
+        - asset: assets/zuchuat/fonts/IBMPlexSans-Regular.ttf
+        - asset: assets/zuchuat/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/zuchuat/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/zuchuat/fonts/IBMPlexSans-Bold.ttf
+          weight: 700
+    - family: IBM Plex Mono
+      fonts:
+        - asset: assets/zuchuat/fonts/IBMPlexMono-Regular.ttf
+        - asset: assets/zuchuat/fonts/IBMPlexMono-Medium.ttf
+          weight: 500
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.

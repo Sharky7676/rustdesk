@@ -740,7 +740,10 @@ Future<bool?> _openLoginDialog() async {
   fetchLoginOptions() async {
     loginOptionsInProgress.value = true;
     try {
-      loginOptions.value = await UserModel.queryOidcLoginOptions();
+      // ZUCHUAT : aucune connexion par un fournisseur tiers (OIDC). La liste reste
+      // vide et le serveur de compte n'est pas interrogé avant « Me connecter ».
+      // Origine : loginOptions.value = await UserModel.queryOidcLoginOptions();
+      loginOptions.value = [];
       loginOptionsError.value = null;
     } catch (e) {
       debugPrint("queryOidcLoginOptions failed: $e");
@@ -818,7 +821,7 @@ Future<bool?> _openLoginDialog() async {
           }
           break;
         default:
-          passwordMsg = "Failed, bad response from server";
+          passwordMsg = translate("Failed, bad response from server");
           break;
       }
     }
@@ -850,7 +853,9 @@ Future<bool?> _openLoginDialog() async {
       } on RequestException catch (err) {
         passwordMsg = translate(err.cause);
       } catch (err) {
-        passwordMsg = "Unknown Error: $err";
+        // ZUCHUAT : message clair quand le serveur de compte ne répond pas.
+        debugPrint('login: $err');
+        passwordMsg = translate('zr_server_unreachable');
       }
       curOP.value = '';
       setState(() => isInProgress = false);

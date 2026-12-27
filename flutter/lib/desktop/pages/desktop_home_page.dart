@@ -24,6 +24,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
+import '../../zuchuat/zr_home.dart';
+import '../../zuchuat/zr_theme.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -58,6 +60,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    // ZUCHUAT : accueil et mode technicien refaits (lib/zuchuat/). L'état, les
+    // minuteries et les gestionnaires de cette page restent ceux d'origine ;
+    // l'ancienne mise en page est conservée plus bas (buildOriginal).
+    return _buildBlock(
+      child: ZrHomeSwitcher(
+        svcStopped: svcStopped,
+        helpCards: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+      ),
+    );
+  }
+
+  Widget buildOriginal(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
     return _buildBlock(
         child: Row(
@@ -435,7 +449,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
       String btnText = isToUpdate ? 'Update' : 'Download';
       GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://rustdesk.com/download');
+        final Uri url = Uri.parse(kZrWebsite); // ZUCHUAT
         await launchUrl(url);
       };
       if (isToUpdate) {
@@ -451,7 +465,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           closeButton: true,
           help: isToUpdate ? 'Changelog' : null,
           link: isToUpdate
-              ? 'https://github.com/rustdesk/rustdesk/releases/tag/${bind.mainGetNewVersion()}'
+              ? kZrWebsite // ZUCHUAT : pas de lien vers les versions officielles
               : null);
     }
     if (systemError.isNotEmpty) {
@@ -531,8 +545,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link:
-                'https://rustdesk.com/docs/en/client/linux/#permissions-issue',
+            link: kZrWebsite, // ZUCHUAT
             closeButton: true,
             closeOption: keyShowSelinuxHelpTip,
           ));
@@ -543,13 +556,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             "Warning", "wayland_experiment_tip", "", () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link: 'https://rustdesk.com/docs/en/client/linux/#x11-required'));
+            link: kZrWebsite)); // ZUCHUAT
       } else if (bind.mainIsLoginWayland()) {
         LinuxCards.add(buildInstallCard("Warning",
             "Login screen using Wayland is not supported", "", () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link: 'https://rustdesk.com/docs/en/client/linux/#login-screen'));
+            link: kZrWebsite)); // ZUCHUAT
       }
       if (LinuxCards.isNotEmpty) {
         return Column(
@@ -611,9 +624,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
+                // ZUCHUAT : bleu nuit de la charte au lieu du dégradé rose.
                 colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
+                  Color(0xFF071521),
+                  Color(0xFF12283F),
                 ],
               )),
               padding: EdgeInsets.all(20),

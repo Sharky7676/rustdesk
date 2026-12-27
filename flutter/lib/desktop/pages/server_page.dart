@@ -21,6 +21,7 @@ import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
+import '../../zuchuat/zr_cm.dart';
 
 /// Set only by this window's own close control, and only once the user has confirmed. Any other
 /// way the window can go - a session logout closing every window, the window manager, a native
@@ -361,6 +362,16 @@ class ConnectionManagerState extends State<ConnectionManager>
 }
 
 Widget buildConnectionCard(Client client) {
+  // ZUCHUAT : carte d'acceptation et de session refaite (lib/zuchuat/zr_cm.dart).
+  // L'ancienne carte reste ci-dessous (buildConnectionCardOriginal) pour suivre
+  // les mises à jour de RustDesk.
+  return Consumer<ServerModel>(
+    builder: (context, value, child) =>
+        ZrCmCard(key: ValueKey(client.id), client: client),
+  );
+}
+
+Widget buildConnectionCardOriginal(Client client) {
   return Consumer<ServerModel>(
     builder: (context, value, child) => Column(
       mainAxisAlignment: MainAxisAlignment.start,

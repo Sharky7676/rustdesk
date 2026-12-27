@@ -589,7 +589,10 @@ class ServerModel with ChangeNotifier {
       if (!hideCm) windowOnTop(null);
     });
     // Only do the hidden task when on Desktop.
-    if (client.authorized && isDesktop) {
+    // ZUCHUAT : la fenêtre de session ne se réduit jamais toute seule ; la personne
+    // dépannée garde sous les yeux le bouton « Arrêter la session ».
+    const zrKeepSessionWindowVisible = true;
+    if (client.authorized && isDesktop && !zrKeepSessionWindowVisible) {
       cmHiddenTimer = Timer(const Duration(seconds: 3), () {
         if (!hideCm) windowManager.minimize();
         cmHiddenTimer = null;
