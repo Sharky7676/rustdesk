@@ -22,6 +22,18 @@ Variables lues (voir le workflow) :
                         « incoming » = variante « proche » qui ne peut que recevoir
   ZR_APPROVE_MODE       « click » (validation manuelle obligatoire) ou « password »
   ZR_ICONES             dossier des icônes (défaut : .github/zuchuat/icones-rustdesk)
+  ZR_VARIANT            « client » (défaut) ou « technicien ».
+                        client     : aucun serveur de compte, aucun écran « Mon compte / Mes
+                                     clients », aucune requête vers ce serveur ; ZR_API_SERVER
+                                     est ignoré.
+                        technicien : ZR_API_SERVER obligatoire ; « Mon compte », « Mes clients »
+                                     et « Enregistrer ce PC » sont affichés dans le mode technicien.
+                        Le reste de l'interface est identique dans les deux variantes.
+  ZR_API_SERVER         adresse du serveur de compte (variante technicien), ex.
+                        https://compte.example.ch (https obligatoire, sans « / » final).
+
+Langue : français par défaut (modifiable par l'utilisateur : français, allemand, italien,
+anglais). La liste des langues est restreinte dans src/lang.rs (ZUCHUAT_LANGS).
 """
 import os
 import re
@@ -81,6 +93,14 @@ def main():
     conn_type = os.environ.get("ZR_CONN_TYPE", "").strip()
     approve = os.environ.get("ZR_APPROVE_MODE", "").strip() or "click"
     icones = os.environ.get("ZR_ICONES", "").strip() or ".github/zuchuat/icones-rustdesk"
+    api = os.environ.get("ZR_API_SERVER", "").strip().rstrip("/")
+    variante = os.environ.get("ZR_VARIANT", "").strip().lower() or "client"
+    if variante not in ("client", "technicien"):
+        erreur("ZR_VARIANT doit valoir client ou technicien.")
+    if variante == "client":
+        api = ""    # le poste d'une personne dépannée ne connaît pas le serveur de compte
+    elif not api:
+        erreur("ZR_VARIANT=technicien demande la variable ZR_API_SERVER (https://…).")
 
     serveur_perso = bool(serveur)
     if serveur_perso:
@@ -96,6 +116,8 @@ def main():
         erreur("ZR_APP_NAME : lettres et chiffres uniquement (pas d'espace, pas de « & »).")
     if conn_type not in ("", "incoming", "outgoing"):
         erreur("ZR_CONN_TYPE doit valoir incoming, outgoing ou rester vide.")
+    if api and not re.fullmatch(r"https://[A-Za-z0-9.\-]+(:[0-9]{2,5})?", api):
+        erreur("ZR_API_SERVER doit être de la forme https://hote ou https://hote:port, sans chemin.")
     if approve not in ("click", "password"):
         erreur("ZR_APPROVE_MODE doit valoir click ou password.")
 
@@ -109,6 +131,12 @@ def main():
                       f"pub const RS_PUB_KEY: &str = {rust_str(cle)};", rel)
     c = remplacer(c, r'(pub static ref APP_NAME: RwLock<String> = RwLock::new\()"[^"]*"(\.to_owned\(\)\);)',
                   rf'\g<1>{rust_str(nom)}\g<2>', rel)
+
+    # Liens d'aide envoyés dans certains messages : plus aucun lien vers rustdesk.com.
+    c = remplacer(c, r'^pub const LINK_DOCS_HOME: &str = "[^"]*";',
+                  'pub const LINK_DOCS_HOME: &str = "https://zuchuat.netlify.app";', rel)
+    c = remplacer(c, r'^pub const LINK_DOCS_X11_REQUIRED: &str = "[^"]*";',
+                  'pub const LINK_DOCS_X11_REQUIRED: &str = "https://zuchuat.netlify.app";', rel)
 
     # Réglages imposés (« override ») : le proche ne peut pas les modifier.
     imposes = []
@@ -132,7 +160,12 @@ def main():
         ("enable-file-transfer", "Y"),           # transfert de fichiers autorisé
         ("allow-auto-disconnect", "Y"),          # déconnexion après inactivité
         ("auto-disconnect-timeout", "15"),       # en minutes
+        ("allow-auto-update", "N"),              # jamais de mise à jour vers la version officielle
     ]
+    if api:
+        # Serveur de compte du technicien. Aucun poste ne l'appelle de lui-même : heartbeat,
+        # sysinfo et audit sont coupés dans src/hbbs_http/sync.rs et src/common.rs.
+        imposes.append(("api-server", api))
     # Réglages « intégrés » : ce qui est caché dans l'interface (affichage uniquement,
     # sans effet sur le choix du serveur).
     integres = [
@@ -144,6 +177,15 @@ def main():
         ("hide-help-cards", "Y"),
         ("disable-change-id", "Y"),
         ("disable-change-permanent-password", "Y"),
+        ("hide-powered-by-me", "Y"),             # pas de mention « Powered by RustDesk »
+    ]
+    # Réglages locaux : valeur par défaut (modifiable) et valeurs imposées.
+    locaux_defaut = [
+        ("lang", "fr"),                          # français au premier lancement, quel que soit le système
+    ]
+    locaux_imposes = [
+        ("enable-check-update", "N"),            # ne cherche pas la version officielle de RustDesk
+        ("sync-ab-with-recent-sessions", "N"),   # le carnet ne reçoit jamais de mot de passe ni de hash
     ]
     # Réglages « durs » : type de client ; pour le client « proche » (incoming),
     # la page Réglages est entièrement désactivée.
@@ -152,9 +194,14 @@ def main():
         durs.append(("conn-type", conn_type))
     if conn_type == "incoming":
         durs += [("disable-settings", "Y"), ("disable-ab", "Y"), ("disable-account", "Y")]
+    elif not api:
+        # Sans serveur de compte, tout l'espace compte et carnet d'adresses est masqué.
+        durs += [("disable-ab", "Y"), ("disable-account", "Y")]
 
     for nom_map, paires in (("OVERWRITE_SETTINGS", imposes), ("BUILTIN_SETTINGS", integres),
-                            ("HARD_SETTINGS", durs)):
+                            ("HARD_SETTINGS", durs),
+                            ("DEFAULT_LOCAL_SETTINGS", locaux_defaut),
+                            ("OVERWRITE_LOCAL_SETTINGS", locaux_imposes)):
         c = remplacer(c, rf'(pub static ref {nom_map}: RwLock<HashMap<String, String>> = )'
                          r'(?:Default::default\(\)|RwLock::new\(HashMap::from\(\[.*?\]\)\));',
                       lambda m, p=paires: m.group(1) + rust_map(p) + ";", rel)
@@ -169,6 +216,9 @@ def main():
     r = remplacer(r, r'VALUE "FileDescription", "[^"]*"',
                   f'VALUE "FileDescription", "{nom_affiche} – assistance à distance"', rel)
     r = remplacer(r, r'VALUE "ProductName", "[^"]*"', f'VALUE "ProductName", "{nom_affiche}"', rel)
+    # Propriétés « Nom interne » et « Nom du fichier d'origine » (onglet Détails de Windows).
+    r = remplacer(r, r'VALUE "InternalName", "[^"]*"', f'VALUE "InternalName", "{nom}"', rel)
+    r = remplacer(r, r'VALUE "OriginalFilename", "[^"]*"', f'VALUE "OriginalFilename", "{nom}.exe"', rel)
     r = remplacer(r, r'VALUE "LegalCopyright", "[^"]*"',
                   'VALUE "LegalCopyright", "Basé sur RustDesk (AGPL-3.0), © Purslane Tech Pte. Ltd. '
                   f'Personnalisation © {nom_affiche}"', rel)
@@ -216,7 +266,9 @@ def main():
     if env_github:
         with open(env_github, "a", encoding="utf-8") as f:
             f.write(f"ZR_APP_NAME={nom}\nZR_MAC_APP={nom}.app\n")
-    print("Personnalisation terminée.")
+            # Suffixe des fichiers produits : rien pour la variante client.
+            f.write("ZR_SUFFIXE=" + ("-technicien" if variante == "technicien" else "") + "\n")
+    print(f"Personnalisation terminée (variante {variante}).")
 
 
 if __name__ == "__main__":

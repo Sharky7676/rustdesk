@@ -1177,6 +1177,13 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    // ZUCHUAT : un client personnalisé ne cherche jamais la version officielle de
+    // RustDesk (elle remplacerait celle-ci). Point de passage unique de toutes les
+    // vérifications (au démarrage, automatique, manuelle, service macOS).
+    if is_custom_client() {
+        clear_software_update_url();
+        return Ok(());
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
@@ -1371,6 +1378,10 @@ pub fn get_local_option(key: &str) -> String {
 }
 
 pub fn get_audit_server(api: String, custom: String, typ: String) -> String {
+    // ZUCHUAT : aucun journal d'audit (connexion, fichier, alarme) n'est envoyé.
+    if is_custom_client() {
+        return "".to_owned();
+    }
     let url = get_api_server(api, custom);
     if url.is_empty() || is_public(&url) {
         return "".to_owned();
@@ -1412,6 +1423,11 @@ fn should_use_tcp_proxy_for_api_url(url: &str, api_url: &str) -> bool {
 
 #[inline]
 fn is_tcp_proxy_api_target(url: &str) -> bool {
+    // ZUCHUAT : les requêtes vers le serveur de compte (mot de passe, jeton) ne passent
+    // jamais par le serveur de rendez-vous public de RustDesk, ni en repli ni autrement.
+    if is_custom_client() {
+        return false;
+    }
     should_use_tcp_proxy_for_api_url(url, &ui_get_api_server())
 }
 

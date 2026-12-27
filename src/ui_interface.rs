@@ -960,6 +960,19 @@ pub fn get_langs() -> String {
         .map(|a| (a.0, format!("{} ({})", a.1, a.0)))
         .collect();
     x.sort_by(|a, b| a.0.cmp(b.0));
+    // ZUCHUAT : quatre langues seulement, français en premier.
+    if crate::is_custom_client() {
+        let x: Vec<(&str, String)> = crate::lang::ZUCHUAT_LANGS
+            .iter()
+            .filter_map(|l| {
+                crate::lang::LANGS
+                    .iter()
+                    .find(|a| a.0 == *l)
+                    .map(|a| (a.0, a.1.to_string()))
+            })
+            .collect();
+        return json!(x).to_string();
+    }
     json!(x).to_string()
 }
 

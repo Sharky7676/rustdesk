@@ -282,6 +282,12 @@ async fn start_hbbs_sync_async() {
 }
 
 fn heartbeat_url() -> String {
+    // ZUCHUAT : aucun poste (ni celui d'une personne dépannée, ni celui du technicien)
+    // n'envoie de heartbeat ni de sysinfo au serveur de compte. Seule l'interface
+    // « Mode technicien » (Flutter) appelle ce serveur, à la demande.
+    if crate::is_custom_client() {
+        return "".to_owned();
+    }
     let url = crate::common::get_api_server(
         Config::get_option("api-server"),
         Config::get_option("custom-rendezvous-server"),
@@ -398,7 +404,8 @@ pub fn is_pro() -> bool {
 pub fn register_switch_grant(switch_uuid: String) {
     tokio::spawn(async move {
         let api_server = crate::ui_interface::get_api_server();
-        if api_server.is_empty() || crate::is_public(&api_server) {
+        // ZUCHUAT : pas d'appel au serveur de compte en dehors du mode technicien.
+        if api_server.is_empty() || crate::is_public(&api_server) || crate::is_custom_client() {
             return;
         }
         use hbb_common::sodiumoxide::crypto::{hash::sha256, sign};

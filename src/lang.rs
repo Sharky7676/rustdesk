@@ -111,6 +111,22 @@ pub const LANGS: &[(&str, &str)] = &[
     ("az", "Azərbaycan dili"),
 ];
 
+/// ZUCHUAT : seules ces langues sont proposées, dans cet ordre. Les autres fichiers de
+/// traduction restent dans le dépôt (mises à jour amont), mais ne sont plus choisis.
+pub const ZUCHUAT_LANGS: &[&str] = &["fr", "de", "it", "en"];
+
+/// ZUCHUAT : la langue vient du réglage « lang » (valeur par défaut « fr », posée par
+/// zuchuat_branding.py), jamais de la langue du système. Une valeur absente ou hors liste
+/// (ancienne configuration) revient au français.
+pub fn zuchuat_lang(saved_lang: &str) -> &'static str {
+    let saved = saved_lang.to_lowercase();
+    ZUCHUAT_LANGS
+        .iter()
+        .find(|l| **l == saved)
+        .copied()
+        .unwrap_or("fr")
+}
+
 pub(crate) fn cjk_ui_unavailable() -> bool {
     cfg!(all(
         target_os = "linux",
@@ -198,11 +214,16 @@ pub fn translate(name: String) -> String {
 }
 
 pub fn translate_locale(name: String, locale: &str) -> String {
-    let lang = resolve_lang(
-        &hbb_common::config::LocalConfig::get_option("lang"),
-        locale,
-        cjk_ui_unavailable(),
-    );
+    let lang = if crate::is_custom_client() {
+        let _ = locale;
+        zuchuat_lang(&hbb_common::config::LocalConfig::get_option("lang")).to_owned()
+    } else {
+        resolve_lang(
+            &hbb_common::config::LocalConfig::get_option("lang"),
+            locale,
+            cjk_ui_unavailable(),
+        )
+    };
     let m = match lang.as_str() {
         "fr" => fr::T.deref(),
         "zh-cn" => cn::T.deref(),
@@ -270,6 +291,8 @@ pub fn translate_locale(name: String, locale: &str) -> String {
             if s.contains("RustDesk")
                 && !name.starts_with("upgrade_rustdesk_server_pro")
                 && name != "powered_by_me"
+                // ZUCHUAT : les mentions légales citent RustDesk tel quel.
+                && !name.starts_with("zr_lic_")
             {
                 let app_name = crate::get_app_name();
                 if !app_name.contains("RustDesk") {

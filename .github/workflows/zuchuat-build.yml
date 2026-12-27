@@ -9,6 +9,10 @@
 # Lancement : tout « push » sur la branche zuchuat-build, ou onglet Actions >
 # « Zuchuat IT & Cyber - compilation des clients » > Run workflow.
 #
+# Deux variantes (une par lancement) : « client » par défaut, ou « technicien » (choix dans
+# Run workflow, ou variable ZR_VARIANT) qui demande la variable ZR_API_SERVER et produit des
+# fichiers ZuchuatRemote-technicien-<version>-….
+#
 # Résultat : ZuchuatRemote-<version>-x86_64.exe, ZuchuatRemote-<version>-x86_64.dmg et
 # ZuchuatRemote-<version>-aarch64.dmg, en artefacts du run ET dans une release GitHub
 # publique nommée zuchuat-<version>-<AAAAMMJJ>-<n° du run>.
@@ -19,6 +23,14 @@ on:
     branches:
       - zuchuat-build
   workflow_dispatch:
+    inputs:
+      variante:
+        description: "client (personnes dépannées) ou technicien (avec Mon compte / Mes clients)"
+        type: choice
+        options:
+          - client
+          - technicien
+        default: client
 
 permissions:
   contents: read
@@ -110,6 +122,8 @@ jobs:
           ZR_APP_NAME: ${{ vars.ZR_APP_NAME }}
           ZR_CONN_TYPE: ${{ vars.ZR_CONN_TYPE }}
           ZR_APPROVE_MODE: ${{ vars.ZR_APPROVE_MODE || 'click' }}
+          ZR_API_SERVER: ${{ vars.ZR_API_SERVER }}
+          ZR_VARIANT: ${{ inputs.variante || vars.ZR_VARIANT || 'client' }}
         run: python3 .github/zuchuat/zuchuat_branding.py
 
       - name: Restore bridge files
@@ -250,7 +264,7 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./dist
-          mv ./target/release/rustdesk-portable-packer.exe "./dist/${ZR_APP_NAME}-${VERSION}-x86_64.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./dist/${ZR_APP_NAME}${ZR_SUFFIXE}-${VERSION}-x86_64.exe"
           ls -l ./dist
 
       - name: Upload Windows EXE
@@ -294,6 +308,8 @@ jobs:
           ZR_APP_NAME: ${{ vars.ZR_APP_NAME }}
           ZR_CONN_TYPE: ${{ vars.ZR_CONN_TYPE }}
           ZR_APPROVE_MODE: ${{ vars.ZR_APPROVE_MODE || 'click' }}
+          ZR_API_SERVER: ${{ vars.ZR_API_SERVER }}
+          ZR_VARIANT: ${{ inputs.variante || vars.ZR_VARIANT || 'client' }}
         run: python3 .github/zuchuat/zuchuat_branding.py
 
       - name: Install build runtime
@@ -418,7 +434,7 @@ jobs:
           create-dmg --volname "Zuchuat IT & Cyber" \
             --icon "${ZR_MAC_APP}" 200 190 --hide-extension "${ZR_MAC_APP}" \
             --window-size 800 400 --app-drop-link 600 185 \
-            "dist/${ZR_APP_NAME}-${VERSION}-${{ matrix.job.arch }}.dmg" \
+            "dist/${ZR_APP_NAME}${ZR_SUFFIXE}-${VERSION}-${{ matrix.job.arch }}.dmg" \
             "./flutter/build/macos/Build/Products/Release/${ZR_MAC_APP}"
           ls -l dist
 
