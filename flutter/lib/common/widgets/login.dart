@@ -810,11 +810,16 @@ Future<bool?> _openLoginDialog() async {
               // Workaround for web, close the dialog first, then show the verification code dialog.
               // Otherwise, the text field will keep selecting the text and we can't input the code.
               // Not sure why this happens.
-              if (isWeb && close != null) close(null);
+              // ZUCHUAT : même défaut constaté sur macOS arm64 (Flutter 3.44), un seul
+              // chiffre pouvait être saisi. Sur macOS aussi, on ferme d'abord.
+              final closeFirst = isWeb || isMacOS;
+              if (closeFirst && close != null) close(null);
               final res = await verificationCodeDialog(
                   resp.user, resp.secret, isEmailVerification);
               if (res == true) {
-                if (!isWeb && close != null) close(false);
+                if (!closeFirst && close != null) close(false);
+                // La fenêtre de connexion est déjà fermée : charger ici le carnet.
+                if (isMacOS) await UserModel.updateOtherModels();
                 return;
               }
             }
