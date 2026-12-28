@@ -919,5 +919,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("zr_cm_phone_only", "Accetti solo se è al telefono con il Suo tecnico."),
         ("zr_insecure_refused", "Connessione rifiutata: non è cifrata, oppure non è stato possibile verificare l’identità del computer. Riprovi tra un minuto."),
         ("zr_encrypted", "Connessione cifrata"),
+        ("zr_mac_screen", "Il Mac blocca l’immagine. Attivi ZuchuatRemote in «Registrazione schermo», poi riapra il programma."),
+        ("zr_mac_control", "Il Mac blocca mouse e tastiera. Attivi ZuchuatRemote in «Accessibilità», poi riapra il programma."),
+        ("zr_mac_open", "Apri le impostazioni"),
     ].iter().cloned().collect();
 }

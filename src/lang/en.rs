@@ -366,5 +366,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("zr_cm_phone_only", "Only accept if you are on the phone with your technician."),
         ("zr_insecure_refused", "Connection refused: it is not encrypted, or the identity of the computer could not be verified. Try again in a minute."),
         ("zr_encrypted", "Encrypted connection"),
+        ("zr_mac_screen", "The Mac is blocking the picture. Turn on ZuchuatRemote under “Screen Recording”, then reopen the program."),
+        ("zr_mac_control", "The Mac is blocking the mouse and keyboard. Turn on ZuchuatRemote under “Accessibility”, then reopen the program."),
+        ("zr_mac_open", "Open settings"),
     ].iter().cloned().collect();
 }

@@ -40,8 +40,26 @@ class _ZrCmCardState extends State<ZrCmCard>
   final _seconds = 0.obs;
   Timer? _timer;
 
+  // macOS : autorisations du système encore manquantes (vrai = accordée).
+  bool _macScreen = true;
+  bool _macControl = true;
+
   @override
   bool get wantKeepAlive => true;
+
+  /// macOS peut refuser l'écran ou la souris même après « Accepter ».
+  void _checkMac() {
+    if (!isMacOS || !mounted || !_isRemote) return;
+    if (!client.authorized || client.disconnected) return;
+    final screen = bind.mainIsCanScreenRecording(prompt: false);
+    final control = bind.mainIsProcessTrusted(prompt: false);
+    if (screen != _macScreen || control != _macControl) {
+      setState(() {
+        _macScreen = screen;
+        _macControl = control;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -49,6 +67,7 @@ class _ZrCmCardState extends State<ZrCmCard>
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (client.authorized && !client.disconnected) {
         _seconds.value = _seconds.value + 1;
+        if (_seconds.value % 2 == 1) _checkMac();
       }
     });
     // Comme l'en-tête d'origine : signale l'onglet sélectionné après la
@@ -148,6 +167,10 @@ class _ZrCmCardState extends State<ZrCmCard>
           const SizedBox(height: 8),
           state,
           const SizedBox(height: 8),
+          if (client.authorized &&
+              !client.disconnected &&
+              (!_macScreen || !_macControl))
+            _macNotice(p),
           Expanded(
             child: showPermissions
                 ? _permissions(p)
@@ -236,6 +259,40 @@ class _ZrCmCardState extends State<ZrCmCard>
                   weight: FontWeight.w500, height: 1.3)),
         ),
       ],
+    );
+  }
+
+  /// Autorisation macOS manquante : l'écran d'abord, puis la souris.
+  Widget _macNotice(ZrPalette p) {
+    final screenMissing = !_macScreen;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+      decoration: BoxDecoration(
+          color: p.warnBg, borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(translate(screenMissing ? 'zr_mac_screen' : 'zr_mac_control'),
+              style: ZrText.sans(12.5, p.warn,
+                  weight: FontWeight.w500, height: 1.3)),
+          TextButton(
+            style: TextButton.styleFrom(
+                foregroundColor: p.warn,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 30)),
+            onPressed: () => _guard(() {
+              if (screenMissing) {
+                bind.mainIsCanScreenRecording(prompt: true);
+              } else {
+                bind.mainIsProcessTrusted(prompt: true);
+              }
+            }),
+            child: Text(translate('zr_mac_open')),
+          ),
+        ],
+      ),
     );
   }
 

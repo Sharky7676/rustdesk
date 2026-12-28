@@ -919,5 +919,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("zr_cm_phone_only", "Akzeptieren Sie nur, wenn Sie mit Ihrem Techniker am Telefon sind."),
         ("zr_insecure_refused", "Verbindung abgelehnt: Sie ist nicht verschlüsselt, oder die Identität des Geräts konnte nicht überprüft werden. Versuchen Sie es in einer Minute erneut."),
         ("zr_encrypted", "Verschlüsselte Verbindung"),
+        ("zr_mac_screen", "Der Mac blockiert das Bild. Aktivieren Sie ZuchuatRemote unter «Bildschirmaufnahme» und öffnen Sie das Programm erneut."),
+        ("zr_mac_control", "Der Mac blockiert Maus und Tastatur. Aktivieren Sie ZuchuatRemote unter «Bedienungshilfen» und öffnen Sie das Programm erneut."),
+        ("zr_mac_open", "Einstellungen öffnen"),
     ].iter().cloned().collect();
 }
