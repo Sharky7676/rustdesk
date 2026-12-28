@@ -171,6 +171,14 @@ def main():
         ("allow-auto-update", "N"),              # jamais de mise à jour vers la version officielle
         ("allow-insecure-tls-fallback", "N"),    # HTTPS : jamais de certificat invalide accepté
     ]
+    if conn_type == "incoming":
+        # Trois droits sensibles coupés au départ : la personne dépannée peut les activer
+        # pour la session en cours, dans la fenêtre d'acceptation.
+        imposes += [
+            ("enable-record-session", "N"),
+            ("enable-block-input", "N"),
+            ("enable-privacy-mode", "N"),
+        ]
     if api:
         # Serveur de compte du technicien. Aucun poste ne l'appelle de lui-même : heartbeat,
         # sysinfo et audit sont coupés dans src/hbbs_http/sync.rs et src/common.rs.
