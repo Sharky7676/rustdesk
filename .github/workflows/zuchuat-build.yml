@@ -171,6 +171,36 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # Les images Windows récentes de GitHub n'ont plus « unzip » dans Git Bash, or
+      # flutter-action v2.12 en a besoin. On le remplace par 7-Zip, présent sur l'image.
+      - name: Provide unzip if missing
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null 2>&1; then
+            echo "unzip déjà présent : $(command -v unzip)"
+            exit 0
+          fi
+          command -v 7z >/dev/null
+          dir="${RUNNER_TEMP//\\//}/zr-bin"
+          mkdir -p "$dir"
+          cat > "$dir/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          # Accepte : unzip [-q] [-o] archive.zip [-d dossier]
+          set -euo pipefail
+          archive=""; dest="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) archive="$1"; shift ;;
+            esac
+          done
+          mkdir -p "$dest"
+          exec 7z x -y -bso0 -bsp0 -o"$(cygpath -w "$dest")" "$(cygpath -w "$archive")"
+          EOF
+          chmod +x "$dir/unzip"
+          cygpath -w "$dir" >> "$GITHUB_PATH"
+
       - name: Install flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225    # v2.12.0
         with:
