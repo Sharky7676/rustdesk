@@ -340,6 +340,7 @@ jobs:
 
   build-for-macOS:
     name: macOS ${{ matrix.job.arch }}
+    timeout-minutes: 120
     needs: [prepare, generate-bridge]
     runs-on: ${{ matrix.job.os }}
     env:
@@ -377,8 +378,25 @@ jobs:
         run: python3 .github/zuchuat/zuchuat_branding.py
 
       - name: Install build runtime
+        shell: bash
         run: |
-          brew install llvm create-dmg
+          if [ "${{ matrix.job.arch }}" = "x86_64" ]; then
+            # Homebrew ne semble plus fournir LLVM précompilé pour Mac Intel : « brew install llvm »
+            # y dure plus d'une heure. Seul libclang sert ici (bindgen) : on prend celui de l'image.
+            lib=""
+            for d in /usr/local/opt/llvm*/lib \
+                     "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib" \
+                     /Library/Developer/CommandLineTools/usr/lib; do
+              if [ -f "$d/libclang.dylib" ]; then lib="$d"; fi
+              if [ -n "$lib" ]; then break; fi
+            done
+            if [ -z "$lib" ]; then echo "::error::libclang introuvable sur l'image"; exit 1; fi
+            echo "libclang : $lib"
+            echo "LIBCLANG_PATH=$lib" >> "$GITHUB_ENV"
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
+          else
+            brew install llvm create-dmg
+          fi
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
           else
