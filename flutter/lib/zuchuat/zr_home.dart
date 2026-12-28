@@ -144,7 +144,10 @@ class ZrHome extends StatelessWidget {
         children: [
           ZrBrandBar(
             caption: translate('zr_tagline'),
-            actions: const [ZrLanguageMenu()],
+            actions: [
+              if (showTechnicianButton) const ZrAccountButton(),
+              const ZrLanguageMenu(),
+            ],
           ),
           Expanded(
             child: LayoutBuilder(builder: (context, constraints) {

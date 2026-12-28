@@ -3,7 +3,7 @@
 // Écran de travail du technicien, dans la même application que l'accueil :
 //  - saisir l'ID d'un poste, « Se connecter », « Transfert de fichiers » ;
 //  - « Mes clients » (carnet lié au compte) ou « Connexions récentes » (local) ;
-//  - « Mon compte » : connexion, création (page web du serveur), déconnexion.
+//  - compte dans le bandeau : connexion et déconnexion (création : page web du serveur).
 //
 // Tout passe par le code existant : connect(), AbModel, UserModel, loginDialog().
 // Le serveur de compte n'est appelé que depuis cet écran (voir aussi
@@ -22,7 +22,6 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'zr_theme.dart';
@@ -50,6 +49,73 @@ List<String> zrSplitAlias(String alias) {
 }
 
 bool zrAccountAvailable() => !bind.isDisableAccount() && !bind.isDisableAb();
+
+/// Compte, dans le bandeau, à gauche des langues.
+///  - déconnecté : bouton « Me connecter », qui ouvre directement la connexion ;
+///  - connecté : nom du compte, avec « Me déconnecter » dans le menu.
+class ZrAccountButton extends StatelessWidget {
+  const ZrAccountButton({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!zrAccountAvailable()) return const SizedBox.shrink();
+    return Obx(() {
+      final user = gFFI.userModel;
+      final name = user.userName.value;
+      if (name.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: ElevatedButton.icon(
+            onPressed: () => loginDialog(),
+            icon: const Icon(Icons.person_outline_rounded,
+                size: 17, color: ZrColors.night),
+            label: Text(translate('zr_sign_in'),
+                style: ZrText.sans(13, ZrColors.night,
+                    weight: FontWeight.w600)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ZrColors.mint,
+              foregroundColor: ZrColors.night,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              minimumSize: const Size(0, 36),
+            ),
+          ),
+        );
+      }
+      return PopupMenuButton<String>(
+        tooltip: translate('zr_my_account'),
+        onSelected: (_) => logOutConfirmDialog(),
+        itemBuilder: (context) => [
+          PopupMenuItem<String>(
+            value: 'logout',
+            height: 36,
+            child: Text(translate('zr_sign_out'),
+                style: const TextStyle(fontSize: 14)),
+          ),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.account_circle, size: 17, color: ZrColors.mint),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Text(user.displayNameOrUserName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZrText.sans(13, ZrColors.givre,
+                        weight: FontWeight.w600)),
+              ),
+              const Icon(Icons.arrow_drop_down,
+                  size: 18, color: ZrColors.givre),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+}
 
 class ZrTechnician extends StatefulWidget {
   final RxBool svcStopped;
@@ -150,6 +216,7 @@ class _ZrTechnicianState extends State<ZrTechnician> {
           ZrBrandBar(
             caption: translate('zr_technician_mode'),
             actions: [
+              const ZrAccountButton(),
               const ZrLanguageMenu(),
               if (widget.canLeave)
                 ZrBarButton(
@@ -206,8 +273,7 @@ class _ZrTechnicianState extends State<ZrTechnician> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _connectCard(p),
-        if (zrAccountAvailable()) const SizedBox(height: 12),
-        if (zrAccountAvailable()) _accountCard(p),
+        if (zrAccountAvailable()) _accountError(p),
         if (showStation && widget.canLeave) const SizedBox(height: 12),
         if (showStation && widget.canLeave) _stationCard(p),
       ],
@@ -295,96 +361,40 @@ class _ZrTechnicianState extends State<ZrTechnician> {
 
   // ----------------------------------------------------------------- compte
 
-  Widget _accountCard(ZrPalette p) {
-    return ZrCard(
-      padding: const EdgeInsets.all(16),
-      child: Obx(() {
-        final user = gFFI.userModel;
-        final name = user.userName.value;
-        final error = user.networkError.value;
-        final fromServer = user.networkErrorFromServer.value;
-        final children = <Widget>[
-          Text(translate('zr_my_account').toUpperCase(),
-              style: ZrText.overline(p.text3)),
-          const SizedBox(height: 8),
-        ];
-        if (error.isNotEmpty) {
-          children.addAll([
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                  color: p.dangerBg, borderRadius: BorderRadius.circular(8)),
-              child: Text(
-                fromServer ? error : translate('zr_server_unreachable'),
-                style: ZrText.sans(13.5, p.danger, weight: FontWeight.w500),
+  /// La connexion se fait dans le bandeau (ZrAccountButton). Cette carte ne
+  /// s'affiche que si le serveur de compte ne répond pas.
+  Widget _accountError(ZrPalette p) {
+    return Obx(() {
+      final user = gFFI.userModel;
+      final error = user.networkError.value;
+      final fromServer = user.networkErrorFromServer.value;
+      if (error.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: ZrCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(translate('zr_my_account').toUpperCase(),
+                  style: ZrText.overline(p.text3)),
+              const SizedBox(height: 8),
+              Text(fromServer ? error : translate('zr_server_unreachable'),
+                  style: ZrText.sans(13.5, p.danger, weight: FontWeight.w500)),
+              const SizedBox(height: 6),
+              Text(translate('zr_offline_hint'),
+                  style: ZrText.sans(13, p.text2)),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: user.refreshCurrentUser,
+                child: Text(translate('Retry')),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(translate('zr_offline_hint'),
-                style: ZrText.sans(13, p.text2)),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: user.refreshCurrentUser,
-              child: Text(translate('Retry')),
-            ),
-          ]);
-        }
-        if (name.isEmpty) {
-          if (error.isEmpty) {
-            children.add(Text(translate('zr_account_hint'),
-                style: ZrText.sans(13.5, p.text2)));
-            children.add(const SizedBox(height: 10));
-          } else {
-            children.add(const SizedBox(height: 6));
-          }
-          children.addAll([
-            SizedBox(
-              height: 40,
-              child: ElevatedButton(
-                onPressed: () => loginDialog(),
-                child: Text(translate('zr_sign_in')),
-              ),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: _openCreateAccount,
-              child: Text(translate('zr_create_account')),
-            ),
-          ]);
-        } else {
-          children.addAll([
-            Text(user.displayNameOrUserName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ZrText.sans(15, p.title, weight: FontWeight.w600)),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 32),
-                    foregroundColor: p.text2),
-                onPressed: logOutConfirmDialog,
-                child: Text(translate('zr_sign_out')),
-              ),
-            ),
-          ]);
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        );
-      }),
-    );
-  }
-
-  /// La création du compte se fait sur une page web du serveur de compte.
-  Future<void> _openCreateAccount() async {
-    final api = (await bind.mainGetApiServer()).trim();
-    if (api.isEmpty) return;
-    final base = api.endsWith('/') ? api.substring(0, api.length - 1) : api;
-    await launchUrl(Uri.parse('$base/creer-compte'));
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   // ------------------------------------------------------- liste des postes
