@@ -13,7 +13,7 @@
 #   - « client » : tout « push » sur zuchuat-build, et choix par défaut de Run workflow.
 #     Réception seule, sans mode technicien ni serveur de compte.
 #   - « technicien » : uniquement par Run workflow > variante « technicien », et seulement si
-#     la variable ZR_API_SERVER est définie (sinon le lancement s'arrête tout de suite).
+#     une adresse de serveur de compte existe (variable ZR_API_SERVER, sinon celle par défaut).
 #     Fichiers ZuchuatRemote-technicien-<version>-…, release zuchuat-technicien-… non
 #     marquée « latest ».
 # Une release ou un tag existant n'est jamais écrasé : le lancement s'arrête si le nom est pris.
@@ -42,7 +42,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: zuchuat-build-${{ github.ref }}
+  # Un groupe par variante : compiler « technicien » n'annule pas « client ».
+  group: zuchuat-build-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.variante == 'technicien' && '-technicien' || '' }}
   cancel-in-progress: true
 
 env:
@@ -81,7 +82,7 @@ jobs:
           # Un « push » compile toujours la variante client ; « technicien » ne vient que
           # du choix fait dans Run workflow.
           VARIANTE: ${{ github.event_name == 'workflow_dispatch' && inputs.variante || 'client' }}
-          API_SERVER: ${{ vars.ZR_API_SERVER }}
+          API_SERVER: ${{ vars.ZR_API_SERVER || 'https://zuchuat-remote.netlify.app' }}
         run: |
           version="$(sed -n 's/^version = "\([0-9][0-9.]*\)".*/\1/p' Cargo.toml | head -n 1)"
           if [ -z "$version" ]; then
@@ -156,7 +157,7 @@ jobs:
           ZR_APP_NAME: ${{ vars.ZR_APP_NAME }}
           ZR_CONN_TYPE: ${{ vars.ZR_CONN_TYPE }}
           ZR_APPROVE_MODE: ${{ vars.ZR_APPROVE_MODE || 'click' }}
-          ZR_API_SERVER: ${{ vars.ZR_API_SERVER }}
+          ZR_API_SERVER: ${{ vars.ZR_API_SERVER || 'https://zuchuat-remote.netlify.app' }}
           ZR_VARIANT: ${{ needs.prepare.outputs.variante }}
         run: python3 .github/zuchuat/zuchuat_branding.py
 
@@ -373,7 +374,7 @@ jobs:
           ZR_APP_NAME: ${{ vars.ZR_APP_NAME }}
           ZR_CONN_TYPE: ${{ vars.ZR_CONN_TYPE }}
           ZR_APPROVE_MODE: ${{ vars.ZR_APPROVE_MODE || 'click' }}
-          ZR_API_SERVER: ${{ vars.ZR_API_SERVER }}
+          ZR_API_SERVER: ${{ vars.ZR_API_SERVER || 'https://zuchuat-remote.netlify.app' }}
           ZR_VARIANT: ${{ needs.prepare.outputs.variante }}
         run: python3 .github/zuchuat/zuchuat_branding.py
 
@@ -530,6 +531,8 @@ jobs:
   release:
     name: Publication de la release GitHub
     needs: [prepare, build-for-windows-flutter, build-for-macOS]
+    # La variante technicien reste en artefacts du run : elle n'a pas à être publiée.
+    if: ${{ needs.prepare.outputs.variante == 'client' }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
